@@ -30,7 +30,7 @@ KBO 공식 야구규칙 및 리그 규정(`2026_야구규칙.pdf`, 총 1,226개 
    pip install -r requirements.txt
 
 
-   | 테스트 항목 | 입력 / 시나리오 | 기대 동작 및 검증 내용 | 결과 | 비고 |
+| 테스트 항목 | 입력 / 시나리오 | 기대 동작 및 검증 내용 | 결과 | 비고 |
 | :--- | :--- | :--- | :---: | :--- |
 | Socket Mode 구동 | `python slack_agent_bot.py` 실행 | `.env` 토큰 로드 및 `Bolt app is running!` 출력 확인 | 성공 | `latin-1` 인코딩 이슈 점검 후 정상 동작 |
 | KBO 규정 RAG 질의 | Slack에서 `@봇` 멘션으로 `2026_야구규칙.pdf` 기반 규칙 질문 | FAISS 검색 및 `gemma3:4b` 기반 규정 근거 포함 답변 출력 | 성공 | `index_my/`(1,226 청크) 활용 |
