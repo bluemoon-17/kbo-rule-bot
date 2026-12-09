@@ -28,3 +28,12 @@ KBO 공식 야구규칙 및 리그 규정(`2026_야구규칙.pdf`, 총 1,226개 
    python -m venv .venv
    .venv\Scripts\activate
    pip install -r requirements.txt
+
+
+   | 테스트 항목 | 입력 / 시나리오 | 기대 동작 및 검증 내용 | 결과 | 비고 |
+| :--- | :--- | :--- | :---: | :--- |
+| Socket Mode 구동 | `python slack_agent_bot.py` 실행 | `.env` 토큰 로드 및 `Bolt app is running!` 출력 확인 | 성공 | `latin-1` 인코딩 이슈 점검 후 정상 동작 |
+| KBO 규정 RAG 질의 | Slack에서 `@봇` 멘션으로 `2026_야구규칙.pdf` 기반 규칙 질문 | FAISS 검색 및 `gemma3:4b` 기반 규정 근거 포함 답변 출력 | 성공 | `index_my/`(1,226 청크) 활용 |
+| 스레드 이어 묻기 | 봇 답변 스레드에 후속 질문 작성 | 이전 스레드 대화 맥락을 유지한 연속 응답 확인 | 성공 | 멀티턴 대화 흐름 검증 |
+| MCP 도구 호출 | 승률 계산(`calc_winning_pct`), 연장전 규정(`check_kbo_extra_inning_rule`), 메모 조회(`list_notes`) 요청 | `llama3.2:3b` 도구 호출 및 결과 반환 (`add_note`/`delete_note` 승인 흐름 확인) | 성공 | `mcp_server.py` 및 `notes.json` 연동 |
+| 로컬 추론 안정성 | 단일 규정 중심 질의 및 `ollama ps` 상태 점검 | 로컬 모델 워밍업 및 응답 지연 여부 확인 | 성공 | 질의 간결화 시 안정적 응답 |
