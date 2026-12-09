@@ -1,34 +1,40 @@
 # KBO 야구규칙·리그 규정 안내 Slack 봇 (`kbo-rule-bot`)
 
-KBO 공식 야구규칙 및 리그 규정(`2026_야구규칙.pdf`, 총 1,226개 청크)을 기반으로 질의응답을 수행하고, 스레드 기반 이어 묻기와 MCP(Model Context Protocol) 도구를 연동한 Slack Socket Mode 봇입니다.
+## 1. 목적
 
-## 주요 기능
+KBO 야구규칙 및 리그 규정(`2026_야구규칙.pdf`)을 경기 중이나 규정 확인이 필요한 상황에서 빠르게 찾아보고 싶을 때, Slack에서 곧바로 질문하고 근거와 함께 답변을 받을 수 있도록 돕습니다. 또한 스레드 이어 묻기와 승률 계산·연장전 규정 확인·메모 관리 도구를 결합해 실무/팬 질의응답의 번거로움을 줄입니다. (GitHub 저장소: `https://github.com/bluemoon-17/kbo-rule-bot`)
 
-- **규정 RAG 질의응답**: `2026_야구규칙.pdf` 인덱싱 데이터와 FAISS 벡터 검색을 통해 KBO 야구규칙 및 리그 규정 질의에 근거(출처·페이지)와 함께 답변합니다.
-- **멀티턴 스레드 대화**: Slack 스레드 답글을 통해 이전 질문 맥락을 이어서 추가 질문할 수 있습니다.
-- **MCP 도구 연동**: 승률 계산(`calc_winning_pct`), 연장전 규정 확인(`check_kbo_extra_inning_rule`), 메모 관리(`list_notes`, `add_note`, `delete_note` — `add_note`, `delete_note`는 사용자 승인 필요) 등 도구를 호출합니다.
-- **로컬 LLM 기반 실행**: Ollama 로컬 모델(`gemma3:4b` 판단·답변, `llama3.2:3b` 도구 호출)로 동작하며 Slack Bolt Socket Mode로 연결됩니다.
+## 2. 기능
 
-## 프로젝트 구조
+- **KBO 규정 RAG 질의응답**: `2026_야구규칙.pdf`(1,226개 청크) 기반 FAISS 벡터 검색을 통해 규정 질의에 근거(출처·페이지)를 포함한 답변 제공
+- **멀티턴 스레드 이어 묻기**: Slack 스레드 답글을 통해 직전 대화 맥락을 유지한 후속 질문 처리
+- **MCP 도구 연동**: 승률 계산(`calc_winning_pct`), KBO 연장전 규정 확인(`check_kbo_extra_inning_rule`), 메모 조회/추가/삭제(`list_notes`, `add_note`, `delete_note` — 추가/삭제는 사용자 승인 필요)
+- **로컬 LLM 기반 실행**: Ollama 로컬 모델(`gemma3:4b`, `llama3.2:3b`) 및 Slack Bolt Socket Mode 연동
 
-- `slack_agent_bot.py`: Slack Bolt Socket Mode 앱 진입점 및 이벤트/멘션/스레드 핸들러
-- `bot_graph.py`: 규정 검색(`KBO규정`), 도구 호출(`도구`), 도움말, 일반 대화 갈래 처리 및 응답 생성 그래프
-- `bot_config.py`: 모델명, 경로, 환경설정 등 봇 구성
-- `build_my_index.py`: `2026_야구규칙.pdf` 문서 분할 및 FAISS 인덱스(`index_my/`) 생성 스크립트
-- `faiss_io.py`: FAISS 인덱스 로드 및 검색 유틸리티
-- `mcp_server.py`: KBO 승률 계산, 연장전 규정 확인, 메모 도구(`notes.json`) 제공 MCP 서버
-- `notes.json`: MCP 메모 도구 저장소
-- `requirements.txt`: Python 의존성 목록
-- `.gitignore`: `.env`, `.venv/`, `__pycache__/`, `index_my/` 등 제외 설정
+## 3. 사용 모델과 선택 근거 ★
 
-## 실행 방법
+- 생성 모델: `gemma3:4b` (Ollama 로컬 모델)
+- 임베딩 모델: `build_my_index.py` / `faiss_io.py`에 설정된 로컬 임베딩 모델
+- 근거: 로컬 실행을 통한 비용 절감, 오프라인/로컬 환경 안정성, 8GB VRAM 환경 내 운용 적합성(보안·비용·VRAM)
+- VRAM 계산: 약 5.2 GB → 8GB 안에 들어감 ✅
 
-1. **가상환경 및 패키지 설치**
-   ```cmd
-   python -m venv .venv
-   .venv\Scripts\activate
-   pip install -r requirements.txt
+## 4. 사용 스택
 
+- **LangChain**: 문서 분할/인덱싱(`build_my_index.py`), FAISS 검색(`faiss_io.py`), 체인/그래프 구성 및 응답 생성(`bot_graph.py`)
+- **LangSmith**: `.env` 환경변수를 통한 체인/그래프 실행 및 검색·도구 호출 트레이싱 (`LANGSMITH_TRACING`, `LANGSMITH_PROJECT` 설정 연동) ★ **필수 요건입니다**
+- LangGraph: 규정 검색(`KBO규정`), 도구 호출(`도구`), 도움말, 일반 대화 분기 및 상태/스레드 흐름 제어 (`bot_graph.py`) (사용 시 — 과제 5 그래프를 골격으로 쓰는 것을 권장 ★)
+
+> ⚠️ **LangSmith 추적은 감점 항목이 아니라 요건입니다.** 안 붙어 있으면 요건 미충족입니다.
+> `.env` 에 3줄 넣으면 끝납니다 (6주차 1교시). 지금 붙이십시오.
+
+## 5. 실행 방법
+
+(```cmd
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt)
+
+## 6. 테스트 표
 
 | 테스트 항목 | 입력 / 시나리오 | 기대 동작 및 검증 내용 | 결과 | 비고 |
 | :--- | :--- | :--- | :---: | :--- |
